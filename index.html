@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>จดจำ</title>
+<meta name="description" content="จดจำ บันทึกรายรับ-รายจ่าย ใช้งานออฟไลน์ อ่านสลิปโอนเงินได้ ข้อมูลเก็บในเครื่องเท่านั้น">
+<meta name="theme-color" content="#f7bf50">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="จดจำ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{
+  --bg:#fbf7ef; --card:#fff; --ink:#2b2118; --muted:#7a6f63; --line:#eee6da;
+  --green:#178a5a; --green-soft:#e3f4ec; --red:#d64545; --red-soft:#fbe9e9;
+  --brand:#e05a36; --duck:#f7bf50; --brand-soft:#fdece6; --radius:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"Noto Sans Thai","Sarabun",Roboto,sans-serif;font-size:16px}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom));min-height:100vh}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+
+/* header */
+header{background:var(--duck);color:var(--ink);padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 64px calc(16px + env(safe-area-inset-left));position:relative}
+.brand{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:700;font-size:17px}
+.brand img{width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.pill{margin-left:auto;font-size:12px;font-weight:600;background:rgba(255,255,255,.75);padding:5px 10px;border-radius:999px;display:flex;align-items:center;gap:6px}
+.spin{width:12px;height:12px;border:2px solid var(--brand);border-top-color:transparent;border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.monthnav{display:flex;align-items:center;justify-content:space-between}
+.monthnav button{width:40px;height:40px;border-radius:50%;font-size:22px;color:var(--ink);background:rgba(255,255,255,.45)}
+.monthnav .label{font-weight:600;font-size:18px}
+.balance{text-align:center;margin-top:10px}
+.balance small{opacity:.8;font-size:13px}
+.balance .big{font-size:32px;font-weight:700;letter-spacing:.3px;margin-top:2px}
+
+.sumcard{margin:-48px 16px 0;background:var(--card);border-radius:var(--radius);
+  box-shadow:0 4px 18px rgba(0,0,0,.07);display:flex;position:relative}
+.sumcard div{flex:1;padding:14px 12px;text-align:center}
+.sumcard div+div{border-left:1px solid var(--line)}
+.sumcard small{color:var(--muted);font-size:13px;display:block}
+.sumcard b{font-size:18px;display:block;margin-top:3px}
+.in{color:var(--green)} .out{color:var(--red)}
+
+main{padding:12px 16px 72px}
+.chips{display:flex;gap:8px;margin:6px 0 10px}
+.chip{padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--muted)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+.day{margin-top:14px}
+.dayhead{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding:0 4px 6px}
+.list{background:var(--card);border-radius:var(--radius);overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;width:100%;text-align:left}
+.item+.item{border-top:1px solid var(--line)}
+.ico{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.ico.in{background:var(--green-soft)} .ico.out{background:var(--red-soft)}
+.item .txt{flex:1;min-width:0}
+.item .cat{font-weight:600;font-size:15px}
+.item .note{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .amt{font-weight:700;font-size:15px;white-space:nowrap}
+
+.empty{text-align:center;color:var(--muted);padding:48px 20px;line-height:1.7}
+.empty .e{font-size:44px}
+
+/* summary */
+.panel{background:var(--card);border-radius:var(--radius);padding:16px;margin-top:14px}
+.panel h3{margin:0 0 12px;font-size:16px}
+.bar{margin:12px 0}
+.bar .row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px;gap:8px}
+.bar .row span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .track{height:8px;background:var(--bg);border-radius:8px;overflow:hidden}
+.bar .fill{height:100%;border-radius:8px}
+.muted{color:var(--muted);font-size:13px}
+.cols{display:flex;align-items:flex-end;gap:8px;height:150px;margin-top:8px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end}
+.col .pair{display:flex;gap:3px;align-items:flex-end;height:120px;width:100%;justify-content:center}
+.col .pair i{display:block;width:40%;max-width:14px;border-radius:4px 4px 0 0;min-height:2px}
+.col small{font-size:11px;color:var(--muted);margin-top:5px}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* settings */
+.setbtn{display:flex;align-items:center;gap:12px;width:100%;padding:14px 4px;text-align:left;font-size:15px}
+.setbtn+.setbtn{border-top:1px solid var(--line)}
+.setbtn .si{font-size:20px;width:28px;text-align:center}
+.setbtn small{display:block;color:var(--muted);font-size:12px}
+.danger{color:var(--red)}
+.catlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cattag{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;background:var(--bg);border-radius:999px;font-size:14px}
+.cattag button{width:22px;height:22px;border-radius:50%;background:#d9dedc;font-size:13px;line-height:22px}
+.addcat{display:flex;gap:8px;margin-top:10px}
+.addcat input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0}
+.addcat .emo{flex:0 0 56px;text-align:center}
+.addcat button{padding:0 16px;border-radius:12px;background:var(--ink);color:#fff}
+
+/* tab bar + fab */
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+  display:flex;height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted);gap:2px}
+nav button span{font-size:21px;filter:grayscale(1);opacity:.6}
+nav button.on{color:var(--brand);font-weight:600}
+nav button.on span{filter:none;opacity:1}
+.fab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:var(--brand);color:#fff;
+  font-size:32px;box-shadow:0 6px 16px rgba(224,90,54,.4);z-index:6;line-height:60px}
+
+/* sheet */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10;display:flex;align-items:flex-end}
+.sheet{background:var(--card);width:100%;border-radius:22px 22px 0 0;padding:16px 16px 22px;max-height:92vh;overflow:auto;
+  animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.sheet h2{margin:2px 0 14px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.sheet h2 button{font-size:24px;color:var(--muted);width:36px;height:36px}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:14px}
+.seg button{flex:1;padding:10px;border-radius:9px;font-weight:600;color:var(--muted)}
+.seg button.on.out{background:var(--red);color:#fff}
+.seg button.on.in{background:var(--green);color:#fff}
+.amount{width:100%;font-size:34px;font-weight:700;text-align:center;border:0;border-bottom:2px solid var(--line);padding:8px 0;outline:none;background:none}
+.amount:focus{border-color:var(--brand)}
+label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+.catgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.catgrid button{padding:9px 2px;border-radius:12px;background:var(--bg);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px;border:2px solid transparent}
+.catgrid button span{font-size:22px}
+.catgrid button.on{border-color:var(--brand);background:var(--brand-soft)}
+.field{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;outline:none}
+.field:focus{border-color:var(--brand)}
+.actions{display:flex;gap:10px;margin-top:20px}
+.actions button{flex:1;padding:14px;border-radius:14px;font-weight:600}
+.primary{background:var(--brand);color:#fff}
+.ghost{background:var(--red-soft);color:var(--red)}
+.monthnav .label small{display:block;font-weight:400;font-size:12px;opacity:.8;text-align:center}
+.monthnav .label{text-align:center}
+/* budget */
+.budget{background:var(--card);border-radius:var(--radius);padding:14px 16px;margin:12px 0 4px;width:100%;text-align:left;display:block}
+.budget .top{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
+.budget .top b{font-size:15px}
+.budget .track{height:10px;background:var(--bg);border-radius:10px;overflow:hidden;margin:10px 0 8px}
+.budget .fill{height:100%;border-radius:10px;transition:width .3s}
+.budget .sub{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.budget.cta{text-align:center;color:var(--brand);font-weight:600;font-size:15px;border:1.5px dashed #f2b8a6;background:#fffaf7}
+.ok{background:var(--green)} .warn{background:#e08a2c} .over{background:var(--red)}
+.t-warn{color:#c46f12} .t-over{color:var(--red)}
+.brow{display:flex;align-items:center;gap:10px;padding:8px 0}
+.brow+.brow{border-top:1px solid var(--line)}
+.brow span{flex:1;font-size:15px}
+.brow input{width:120px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;text-align:right;outline:none;background:#fff}
+.brow input:focus,.bigin:focus{border-color:var(--brand)}
+.bigin{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:20px;font-weight:700;text-align:right;outline:none;background:#fff}
+.full{width:100%;padding:14px;border-radius:14px;font-weight:600;margin-top:14px}
+.bar .bud{font-size:12px;color:var(--muted);margin-top:4px}
+.pendbar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff4e2;border:1.5px solid #f4c98a;color:#7a4300;
+  border-radius:var(--radius);padding:12px 14px;margin:12px 0 0;font-size:14px}
+.pendbar b{font-size:15px;display:block}
+.pendbar .go{margin-left:auto;font-size:20px}
+.item.pend{background:#fffaf0}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;background:#ffe7c2;color:#8a4b00;margin-left:6px;vertical-align:1px}
+.slipbox{background:var(--bg);border-radius:12px;padding:10px;margin-bottom:12px;display:flex;gap:10px;align-items:flex-start}
+.slipbox img{width:84px;max-height:150px;object-fit:cover;object-position:top;border-radius:8px;flex:none;background:#eee}
+.slipbox.big{flex-direction:column}
+.slipbox.big img{width:100%;max-height:none}
+.slipbox small{font-size:12px;color:var(--muted);line-height:1.6;word-break:break-word}
+.hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+.need{color:#b25a00;font-weight:600}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0}
+.switch input{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:30px;background:#d9d2c7;position:relative;flex:none;transition:.2s;margin:0}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked{background:var(--green)}
+.switch input:checked::after{left:23px}
+.alb{display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:15px}
+.alb+.alb{border-top:1px solid var(--line)}
+.alb input{width:20px;height:20px;accent-color:var(--brand);flex:none}
+.alb span{flex:1}
+.alb small{color:var(--muted)}
+.btn2{width:100%;padding:12px;border-radius:12px;background:var(--bg);font-weight:600;margin-top:10px;font-size:15px}
+.about{display:flex;flex-direction:column;align-items:center;gap:6px;margin:22px 0}
+.about img{width:96px;height:96px}
+.sheet{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+.fab2{position:fixed;right:24px;bottom:calc(152px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;background:#fff;color:var(--ink);
+  font-size:22px;box-shadow:0 4px 12px rgba(0,0,0,.16);z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.fab2 small{font-size:9px;font-weight:700;margin-top:1px}
+.install{display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:var(--radius);padding:12px 14px;margin-top:12px;font-size:14px;line-height:1.5;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.install b{display:block}
+.install button{margin-left:auto;font-size:20px;color:var(--muted);padding:0 4px}
+.toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(28,35,33,.92);color:#fff;
+  padding:10px 18px;border-radius:999px;font-size:14px;z-index:30;max-width:86%;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><img src="logo.png" alt=""><span>จดจำ</span><span class="pill hidden" id="scanPill"><i class="spin"></i><span id="scanTxt"></span></span></div>
+  <div class="monthnav">
+    <button id="prevM" aria-label="เดือนก่อน">‹</button>
+    <div class="label" id="monthLabel"></div>
+    <button id="nextM" aria-label="เดือนถัดไป">›</button>
+  </div>
+  <div class="balance"><small id="balLabel">คงเหลือเดือนนี้</small><div class="big" id="balBig">฿0</div></div>
+</header>
+<div class="sumcard">
+  <div><small>รายรับ</small><b class="in" id="sumIn">฿0</b></div>
+  <div><small>รายจ่าย</small><b class="out" id="sumOut">฿0</b></div>
+</div>
+
+<main>
+  <section id="tab-list">
+    <div class="install hidden" id="installTip"><span style="font-size:24px">📲</span><div><b>ติดตั้งเป็นแอปบนไอโฟน</b>แตะปุ่มแชร์ <b style="display:inline">⬆︎</b> ใน Safari แล้วเลือก "เพิ่มไปยังหน้าจอโฮม" เพื่อเปิดใช้แบบแอป ใช้ออฟไลน์ได้ และข้อมูลไม่ถูกลบ</div><button id="installX" aria-label="ปิด">×</button></div>
+    <button class="pendbar hidden" id="pendBar"></button>
+    <button class="budget" id="budgetCard"></button>
+    <div class="chips">
+      <button class="chip on" data-f="all">ทั้งหมด</button>
+      <button class="chip" data-f="out">รายจ่าย</button>
+      <button class="chip" data-f="in">รายรับ</button>
+    </div>
+    <div id="listWrap"></div>
+  </section>
+
+  <section id="tab-sum" class="hidden">
+    <div class="panel"><h3>รายจ่ายตามหมวด</h3><div id="sumOutCats"></div></div>
+    <div class="panel"><h3>รายรับตามหมวด</h3><div id="sumInCats"></div></div>
+    <div class="panel"><h3>6 เดือนล่าสุด</h3><div class="cols" id="trend"></div>
+      <div class="legend"><span><i style="background:var(--green)"></i>รายรับ</span><span><i style="background:var(--red)"></i>รายจ่าย</span></div>
+    </div>
+    <div class="panel"><h3>ภาพรวมทั้งหมด</h3><div id="allTime"></div></div>
+  </section>
+
+  <section id="tab-set" class="hidden">
+    <div class="panel" id="slipPanel">
+      <h3>🧾 บันทึกจากสลิปโอนเงิน</h3>
+      <div class="switch hidden" id="slipAutoRow"><div>อ่านสลิปในเครื่องอัตโนมัติ<div class="hint" style="margin-top:2px">อ่านรูปสลิปจากแอปธนาคารแล้วบันทึกเป็นรายจ่ายให้เอง</div></div><input type="checkbox" id="slipOn"></div>
+      <div id="slipBody"></div>
+      <button class="primary full" id="slipPick" style="margin-top:4px">🖼️ เลือกรูปสลิปจากอัลบั้ม</button>
+      <input type="file" id="slipFiles" accept="image/*" multiple class="hidden">
+      <p class="hint">🔒 อ่านสลิปบนเครื่องนี้เท่านั้น ไม่มีการส่งรูปหรือข้อมูลออกไปที่ใด</p>
+    </div>
+    <div class="panel">
+      <h3>📅 วันเริ่มต้นรอบเดือน</h3>
+      <p class="muted" style="margin:-6px 0 10px">เริ่มนับรายรับรายจ่ายของแต่ละเดือนตั้งแต่วันที่เลือก เช่น ถ้าเงินเดือนออกวันที่ 25 ให้เลือกวันที่ 25</p>
+      <select class="field" id="startDay"></select>
+      <p class="muted" id="startDayHint" style="margin:8px 0 0"></p>
+    </div>
+    <div class="panel" id="budgetPanel">
+      <h3>🎯 งบประมาณรายเดือน</h3>
+      <label class="f" style="margin-top:0">งบรายจ่ายรวมต่อรอบเดือน (เว้นว่าง = ไม่ตั้งงบ)</label>
+      <input class="bigin" id="bTotal" type="text" inputmode="decimal" placeholder="฿0" autocomplete="off">
+      <label class="f">งบแยกตามหมวด (ไม่บังคับ)</label>
+      <div id="bCats"></div>
+      <p class="muted" id="bCatSum" style="margin:8px 0 0"></p>
+      <button class="primary full" id="bSave">บันทึกงบประมาณ</button>
+    </div>
+    <div class="panel">
+      <h3>สำรองและกู้คืนข้อมูล</h3>
+      <p class="muted" style="margin:-6px 0 4px">ข้อมูลทั้งหมดเก็บอยู่ในเครื่องนี้เท่านั้น ควรสำรองไว้เป็นระยะ</p>
+      <button class="setbtn" id="bkSave"><span class="si">💾</span><div>บันทึกไฟล์สำรอง (.json)<small>บันทึกลงแอปไฟล์ หรือ iCloud Drive</small></div></button>
+      <button class="setbtn" id="bkShare"><span class="si">📤</span><div>ส่งไฟล์สำรองไปที่อื่น<small>เช่น Google Drive, LINE, อีเมล</small></div></button>
+      <button class="setbtn" id="csvSave"><span class="si">📊</span><div>ส่งออกเป็น CSV<small>เปิดใน Excel / Google Sheets ได้</small></div></button>
+      <button class="setbtn" id="bkLoad"><span class="si">📥</span><div>กู้คืนจากไฟล์สำรอง<small>เลือกไฟล์ .json ที่เคยสำรองไว้</small></div></button>
+      <input type="file" id="fileIn" accept="application/json,.json,text/plain,*/*" class="hidden">
+    </div>
+    <div class="panel">
+      <h3>หมวดรายจ่าย</h3>
+      <div class="catlist" id="catOutList"></div>
+      <div class="addcat"><input class="emo" id="newOutEmo" maxlength="4" placeholder="🏷️"><input id="newOutName" placeholder="ชื่อหมวดใหม่"><button data-add="out">เพิ่ม</button></div>
+    </div>
+    <div class="panel">
+      <h3>หมวดรายรับ</h3>
+      <div class="catlist" id="catInList"></div>
+      <div class="addcat"><input class="emo" id="newInEmo" maxlength="4" placeholder="🏷️"><input id="newInName" placeholder="ชื่อหมวดใหม่"><button data-add="in">เพิ่ม</button></div>
+    </div>
+    <div class="panel">
+      <button class="setbtn danger" id="wipe"><span class="si">🗑️</span><div>ลบข้อมูลทั้งหมด<small>ไม่สามารถย้อนกลับได้</small></div></button>
+    </div>
+    <div class="about"><img src="logo.png" alt="จดจำ"><b>จดจำ</b><span class="muted">บันทึกรายรับ-รายจ่าย · ใช้งานออฟไลน์ 100% · v1.2 เว็บแอป</span></div>
+  </section>
+</main>
+
+<button class="fab2" id="fabSlip" aria-label="เพิ่มจากสลิป">🧾<small>สลิป</small></button>
+<button class="fab" id="fab" aria-label="เพิ่มรายการ">+</button>
+
+<nav>
+  <button class="on" data-tab="list"><span>📒</span>รายการ</button>
+  <button data-tab="sum"><span>📊</span>สรุป</button>
+  <button data-tab="set"><span>⚙️</span>ตั้งค่า</button>
+</nav>
+
+<div class="overlay hidden" id="ov">
+  <div class="sheet" id="sheet">
+    <h2><span id="sheetTitle">เพิ่มรายการ</span><button id="closeSheet" aria-label="ปิด">×</button></h2>
+    <div class="slipbox hidden" id="fSlip"><img id="fSlipImg" alt=""><small id="fSlipInfo"></small></div>
+    <div class="seg">
+      <button data-type="out" class="out on">รายจ่าย</button>
+      <button data-type="in" class="in">รายรับ</button>
+    </div>
+    <input class="amount" id="fAmt" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
+    <label class="f">หมวดหมู่</label>
+    <div class="catgrid" id="fCats"></div>
+    <label class="f">วันที่</label>
+    <input class="field" id="fDate" type="date">
+    <label class="f">บันทึกช่วยจำ (ไม่บังคับ)</label>
+    <input class="field" id="fNote" type="text" placeholder="เช่น ข้าวมันไก่, ค่าน้ำมัน">
+    <p class="hint hidden" id="fLearn"></p>
+    <div class="actions">
+      <button class="ghost hidden" id="fDel">ลบ</button>
+      <button class="primary" id="fSave">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="ovPend">
+  <div class="sheet">
+    <h2><span>🧾 รอระบุหมวด</span><button id="closePend" aria-label="ปิด">×</button></h2>
+    <p class="hint" style="margin:-6px 0 10px">แตะรายการเพื่อเลือกหมวดหมู่ ครั้งต่อไปสลิปที่โอนให้ผู้รับเดิมจะจัดหมวดให้อัตโนมัติ</p>
+    <div class="list" id="pendList"></div>
+  </div>
+</div>
+
+<script src="slipparse.js"></script>
+<script src="ocr/tesseract.min.js"></script>
+<script>
+(function(){
+  'use strict';
+  var KEY = 'rabjai.v1';
+  var MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  var MSHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  var DAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+  var PALETTE = ['#3d6fb6','#2f8f9d','#7b5cb8','#b8578f','#c9a227','#4f9d69','#9a6b4f','#5b8bd0','#7a7f7d','#a07cc5'];
+
+  var DEFAULT = {
+    tx: [],
+    cats: {
+      out: [['อาหาร','🍜'],['เดินทาง','🚗'],['ที่พัก','🏠'],['ค่าน้ำไฟ','💡'],['โทรศัพท์','📱'],['ช้อปปิ้ง','🛍️'],
+            ['สุขภาพ','💊'],['บันเทิง','🎬'],['การศึกษา','📚'],['ครอบครัว','👨‍👩‍👧'],['ของใช้','🧴'],['อื่นๆ','📦']],
+      in:  [['เงินเดือน','💼'],['โบนัส','🎁'],['ขายของ','🏪'],['งานเสริม','🛠️'],['ดอกเบี้ย/ปันผล','📈'],['ได้รับ','🤝'],['อื่นๆ','💰']]
+    },
+    settings: { startDay: 1, budget: 0, catBudget: {}, payeeCat: {}, myNames: [] }
+  };
+
+  function normalize(d){
+    if(!d.settings) d.settings = {};
+    var s = d.settings;
+    s.startDay = Math.min(31, Math.max(1, parseInt(s.startDay,10) || 1));
+    s.budget = +s.budget > 0 ? +s.budget : 0;
+    if(!s.catBudget || typeof s.catBudget!=='object') s.catBudget = {};
+    if(!s.payeeCat || typeof s.payeeCat!=='object') s.payeeCat = {};
+    if(!Array.isArray(s.myNames)) s.myNames = [];
+    return d;
+  }
+  var A = (window.Android && window.Android.dbLoad) ? window.Android : null;   // native bridge (in the app)
+  function load(){
+    try{
+      var s = A ? A.dbLoad() : localStorage.getItem(KEY);
+      if(s){ var d = JSON.parse(s); if(d && Array.isArray(d.tx) && d.cats) return normalize(d); }
+    }catch(e){}
+    return JSON.parse(JSON.stringify(DEFAULT));
+  }
+  function save(){
+    try{
+      var j = JSON.stringify(db);
+      if(A){ if(!A.dbSave(j)) toast('บันทึกไม่สำเร็จ'); }
+      else localStorage.setItem(KEY, j);
+    }catch(e){ toast('บันทึกไม่สำเร็จ: '+e.message); }
+  }
+
+  var db = load();
+  var now = new Date();
+  var cur;   // current period, identified by the calendar month in which it starts
+  var filter = 'all';
+  var editing = null;   // id being edited, or null
+  var form = {type:'out', cat:null};
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function pad(n){ return (n<10?'0':'')+n; }
+  function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function money(n, sign){
+    var v = Math.abs(n);
+    var s = v.toLocaleString('th-TH',{minimumFractionDigits: v%1?2:0, maximumFractionDigits:2});
+    return (sign && n<0 ? '-' : '') + '฿' + s;
+  }
+  function monthKey(y,m){ return y+'-'+pad(m+1); }
+
+  /* ---------- periods (a "month" that may start on any day) ---------- */
+  function sd(){ return db.settings.startDay || 1; }
+  function dim(y,m){ return new Date(y,m+1,0).getDate(); }
+  function startDate(y,m){            // first day of period (y,m); m may overflow
+    var d = new Date(y,m,1); y=d.getFullYear(); m=d.getMonth();
+    return y+'-'+pad(m+1)+'-'+pad(Math.min(sd(), dim(y,m)));
+  }
+  function range(y,m){ return [startDate(y,m), startDate(y,m+1)]; }   // [start, nextStart)
+  function inMonth(t,y,m){ var r=range(y,m); return t.date>=r[0] && t.date<r[1]; }
+  function periodOf(ds){
+    var p=ds.split('-'), y=+p[0], m=+p[1]-1;
+    if(ds < startDate(y,m)){ m--; if(m<0){ m=11; y--; } }
+    return {y:y, m:m};
+  }
+  function parseD(ds){ var p=ds.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+  function lastDate(y,m){ var d=parseD(startDate(y,m+1)); d.setDate(d.getDate()-1); return d; }
+  function shortD(d){ return d.getDate()+' '+MSHORT[d.getMonth()]; }
+  function periodLabel(y,m){
+    if(sd()===1) return {main: MONTHS[m]+' '+(y+543), sub:''};
+    var a=parseD(startDate(y,m)), b=lastDate(y,m);
+    return {main: shortD(a)+' – '+shortD(b)+' '+(b.getFullYear()+543), sub:'รอบเดือน'};
+  }
+  function daysLeft(y,m){   // days remaining incl. today, or null if today not in period
+    var t = ymd(new Date()), r = range(y,m);
+    if(t<r[0] || t>=r[1]) return null;
+    return Math.round((lastDate(y,m) - parseD(t))/864e5) + 1;
+  }
+  function spentBy(y,m){
+    var by={}, total=0;
+    db.tx.forEach(function(t){ if(t.type==='out' && inMonth(t,y,m)){ by[t.cat]=(by[t.cat]||0)+t.amount; total+=t.amount; } });
+    return {by:by, total:total};
+  }
+  function level(spent, budget){ var r=spent/budget; return r>1?'over':r>=0.8?'warn':'ok'; }
+  function catName(c){ return c || 'รอระบุหมวด'; }
+  function payeeKey(n){ return window.SlipParse ? window.SlipParse.key(n) : ''; }
+  function isPending(t){ return t.src==='slip' && (!t.cat || !(t.amount>0)); }
+  function icon(type, name){
+    if(!name) return '❓';
+    var list = db.cats[type]||[];
+    for(var i=0;i<list.length;i++) if(list[i][0]===name) return list[i][1];
+    return type==='in' ? '💰' : '📦';
+  }
+  function toast(msg){
+    var t = document.createElement('div'); t.className='toast'; t.textContent=msg;
+    document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 2400);
+  }
+  function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+  /* small copies of slip images, so pending slips can be checked later */
+  var Thumbs = (function(){
+    var dbp = null;
+    function open(){
+      if(!dbp) dbp = new Promise(function(res, rej){
+        var r = indexedDB.open('jodjam-thumbs', 1);
+        r.onupgradeneeded = function(){ r.result.createObjectStore('t'); };
+        r.onsuccess = function(){ res(r.result); };
+        r.onerror = function(){ rej(r.error); };
+      });
+      return dbp;
+    }
+    function req(mode, fn){
+      return open().then(function(d){
+        return new Promise(function(res){
+          var tx = d.transaction('t', mode), q = fn(tx.objectStore('t'));
+          tx.oncomplete = function(){ res(q && q.result); };
+          tx.onerror = tx.onabort = function(){ res(null); };
+        });
+      }).catch(function(){ return null; });
+    }
+    return {
+      make: function(src, id){
+        return new Promise(function(res){
+          var im = new Image();
+          im.onload = function(){
+            var w = Math.min(560, im.naturalWidth), h = Math.round(im.naturalHeight*w/im.naturalWidth);
+            var c = document.createElement('canvas'); c.width = w; c.height = h;
+            c.getContext('2d').drawImage(im, 0, 0, w, h);
+            c.toBlob(function(b){
+              if(!b) return res(false);
+              req('readwrite', function(st){ return st.put(b, id); }).then(function(){ res(true); });
+            }, 'image/jpeg', 0.72);
+          };
+          im.onerror = function(){ res(false); };
+          im.src = src;
+        });
+      },
+      url: function(id){ return req('readonly', function(st){ return st.get(id); }).then(function(b){ return b ? URL.createObjectURL(b) : null; }); },
+      del: function(id){ return req('readwrite', function(st){ return st.delete(id); }); },
+      clear: function(){ return req('readwrite', function(st){ return st.clear(); }); }
+    };
+  })();
+  function setBadge(n){
+    try{
+      if(!navigator.setAppBadge) return;
+      var p = n ? navigator.setAppBadge(n) : navigator.clearAppBadge();
+      if(p && p.catch) p.catch(function(){});
+    }catch(e){}
+  }
+
+  /* ---------- render ---------- */
+  function render(){
+    var lab = periodLabel(cur.y, cur.m);
+    $('monthLabel').innerHTML = esc(lab.main) + (lab.sub ? '<small>'+lab.sub+'</small>' : '');
+    $('balLabel').textContent = sd()===1 ? 'คงเหลือเดือนนี้' : 'คงเหลือรอบนี้';
+    var month = db.tx.filter(function(t){ return inMonth(t,cur.y,cur.m); });
+    var inc=0, exp=0;
+    month.forEach(function(t){ if(t.type==='in') inc+=t.amount; else exp+=t.amount; });
+    $('sumIn').textContent = money(inc);
+    $('sumOut').textContent = money(exp);
+    $('balBig').textContent = money(inc-exp, true);
+    renderBudget(exp);
+    renderPending();
+    renderList(month);
+    renderSummary(month, inc, exp);
+  }
+
+  function hasBudget(){ return db.settings.budget>0 || Object.keys(db.settings.catBudget).length>0; }
+
+  function renderBudget(exp){
+    var el = $('budgetCard'), B = db.settings.budget;
+    if(!hasBudget()){
+      el.className = 'budget cta';
+      el.innerHTML = '🎯 ตั้งงบประมาณรายเดือน';
+      return;
+    }
+    el.className = 'budget';
+    if(!(B>0)){
+      // only category budgets: show how many categories are near / over
+      var sp = spentBy(cur.y,cur.m), over=0, warn=0, n=0;
+      Object.keys(db.settings.catBudget).forEach(function(k){
+        n++; var l=level(sp.by[k]||0, db.settings.catBudget[k]); if(l==='over') over++; else if(l==='warn') warn++;
+      });
+      el.innerHTML = '<div class="top"><span>🎯 งบแยกหมวด '+n+' หมวด</span><b class="'+(over?'t-over':warn?'t-warn':'in')+'">'+
+        (over? 'เกินงบ '+over+' หมวด' : warn? 'ใกล้เต็ม '+warn+' หมวด' : 'อยู่ในงบ')+'</b></div>'+
+        '<div class="sub" style="margin-top:6px"><span>ดูรายละเอียดในแท็บสรุป</span><span>›</span></div>';
+      return;
+    }
+    var pct = exp/B*100, lv = level(exp,B), left = B-exp, dl = daysLeft(cur.y,cur.m);
+    var sub2 = '';
+    if(dl!==null) sub2 = left>0 ? 'ใช้ได้วันละ '+money(left/dl)+' (อีก '+dl+' วัน)' : 'เหลืออีก '+dl+' วัน';
+    el.innerHTML =
+      '<div class="top"><span>🎯 '+(sd()===1?'งบเดือนนี้':'งบรอบนี้')+' <b>'+money(B)+'</b></span><b class="'+(lv==='ok'?'in':'t-'+lv)+'">'+
+        (left>=0 ? 'เหลือ '+money(left) : 'เกินงบ '+money(-left))+'</b></div>'+
+      '<div class="track"><div class="fill '+lv+'" style="width:'+Math.min(100,pct).toFixed(1)+'%"></div></div>'+
+      '<div class="sub"><span>ใช้ไป '+pct.toFixed(0)+'%</span><span>'+sub2+'</span></div>';
+  }
+
+  function renderList(month){
+    var rows = month.filter(function(t){ return filter==='all' || t.type===filter; });
+    rows.sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0); });
+    if(!rows.length){
+      $('listWrap').innerHTML = '<div class="empty"><div class="e">🧾</div>ยังไม่มีรายการในเดือนนี้<br>กดปุ่ม + เพื่อเพิ่มรายการแรก</div>';
+      return;
+    }
+    var groups = {}, order = [];
+    rows.forEach(function(t){ if(!groups[t.date]){ groups[t.date]=[]; order.push(t.date); } groups[t.date].push(t); });
+    var html = '';
+    order.forEach(function(d){
+      var p = d.split('-'), dt = new Date(+p[0], +p[1]-1, +p[2]);
+      var net = 0; groups[d].forEach(function(t){ net += t.type==='in'?t.amount:-t.amount; });
+      var today = ymd(new Date()), yest = ymd(new Date(Date.now()-864e5));
+      var label = d===today ? 'วันนี้' : d===yest ? 'เมื่อวาน' : ('วัน'+DAYS[dt.getDay()]+' '+dt.getDate()+' '+MSHORT[dt.getMonth()]);
+      html += '<div class="day"><div class="dayhead"><span>'+label+'</span><span class="'+(net<0?'out':'in')+'">'+(net>=0?'+':'')+money(net,true)+'</span></div><div class="list">';
+      groups[d].forEach(function(t){
+        html += itemHtml(t);
+      });
+      html += '</div></div>';
+    });
+    $('listWrap').innerHTML = html;
+  }
+
+  function itemHtml(t){
+    var pend = isPending(t);
+    return '<button class="item'+(pend?' pend':'')+'" data-id="'+t.id+'"><div class="ico '+t.type+'">'+icon(t.type,t.cat)+'</div>'+
+      '<div class="txt"><div class="cat">'+esc(catName(t.cat))+(pend?'<span class="tag">'+(!(t.amount>0)?'ระบุยอด':'เลือกหมวด')+'</span>':'')+'</div>'+
+      (t.note?'<div class="note">'+(t.src==='slip'?'🧾 ':'')+esc(t.note)+'</div>':'')+'</div>'+
+      '<div class="amt '+t.type+'">'+(t.amount>0 ? (t.type==='in'?'+':'-')+money(t.amount) : '—')+'</div></button>';
+  }
+
+  function renderPending(){
+    var list = db.tx.filter(isPending).sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0); });
+    var bar = $('pendBar');
+    bar.classList.toggle('hidden', !list.length);
+    if(list.length) bar.innerHTML = '<span style="font-size:24px">🧾</span><div><b>รอระบุหมวด '+list.length+' รายการ</b>สลิปที่จัดหมวดอัตโนมัติไม่ได้ แตะเพื่อเลือกหมวด</div><span class="go">›</span>';
+    $('pendList').innerHTML = list.length ? list.map(itemHtml).join('') : '<div class="empty" style="padding:24px">✅ ระบุหมวดครบแล้ว</div>';
+    if(A && A.cancelNotify && !list.length) A.cancelNotify(2);
+    setBadge(list.length);
+    return list.length;
+  }
+  function openPend(){ renderPending(); $('ovPend').classList.remove('hidden'); }
+  function closePend(){ $('ovPend').classList.add('hidden'); }
+
+  function catBars(month, type, total){
+    var by = {}, cb = type==='out' ? db.settings.catBudget : {};
+    month.forEach(function(t){ if(t.type===type) by[t.cat]=(by[t.cat]||0)+t.amount; });
+    Object.keys(cb).forEach(function(k){ if(!(k in by)) by[k]=0; });   // budgeted but unspent
+    var keys = Object.keys(by).sort(function(a,b){ return by[b]-by[a] || (cb[b]||0)-(cb[a]||0); });
+    if(!keys.length) return '<p class="muted">ยังไม่มีข้อมูล</p>';
+    return keys.map(function(k,i){
+      var pct = total ? by[k]/total*100 : 0;
+      if(cb[k]>0){
+        var bp = by[k]/cb[k]*100, lv = level(by[k], cb[k]), left = cb[k]-by[k];
+        return '<div class="bar"><div class="row"><span>'+icon(type,k)+' '+esc(catName(k))+'</span><span><b>'+money(by[k])+'</b> <span class="muted">/ '+money(cb[k])+'</span></span></div>'+
+          '<div class="track"><div class="fill '+lv+'" style="width:'+Math.min(100,bp).toFixed(1)+'%"></div></div>'+
+          '<div class="bud '+(lv==='ok'?'':'t-'+lv)+'">'+(left>=0 ? 'เหลือ '+money(left)+' · ใช้ไป '+bp.toFixed(0)+'%' : 'เกินงบ '+money(-left))+'</div></div>';
+      }
+      var color = type==='in' ? 'var(--green)' : PALETTE[i%PALETTE.length];
+      var color = k ? color : '#e3a13b';
+      return '<div class="bar"><div class="row"><span>'+icon(type,k)+' '+esc(catName(k))+'</span><span><b>'+money(by[k])+'</b> <span class="muted">'+pct.toFixed(0)+'%</span></span></div>'+
+        '<div class="track"><div class="fill" style="width:'+pct.toFixed(1)+'%;background:'+color+'"></div></div></div>';
+    }).join('');
+  }
+
+  function renderSummary(month, inc, exp){
+    $('sumOutCats').innerHTML = catBars(month,'out',exp);
+    $('sumInCats').innerHTML = catBars(month,'in',inc);
+    // 6-month trend ending at current month
+    var data = [], max = 0;
+    for(var i=5;i>=0;i--){
+      var d = new Date(cur.y, cur.m - i, 1), y=d.getFullYear(), m=d.getMonth(), a=0, b=0;
+      db.tx.forEach(function(t){ if(inMonth(t,y,m)){ if(t.type==='in') a+=t.amount; else b+=t.amount; } });
+      data.push({lab: sd()===1 ? MSHORT[m] : shortD(parseD(startDate(y,m))), a:a, b:b}); max = Math.max(max,a,b);
+    }
+    $('trend').innerHTML = data.map(function(r){
+      var ha = max? r.a/max*100:0, hb = max? r.b/max*100:0;
+      return '<div class="col"><div class="pair"><i style="height:'+ha+'%;background:var(--green)"></i><i style="height:'+hb+'%;background:var(--red)"></i></div><small>'+r.lab+'</small></div>';
+    }).join('');
+    var ti=0, te=0;
+    db.tx.forEach(function(t){ if(t.type==='in') ti+=t.amount; else te+=t.amount; });
+    $('allTime').innerHTML =
+      '<div class="bar"><div class="row"><span>รายรับรวม</span><b class="in">'+money(ti)+'</b></div></div>'+
+      '<div class="bar"><div class="row"><span>รายจ่ายรวม</span><b class="out">'+money(te)+'</b></div></div>'+
+      '<div class="bar"><div class="row"><span>คงเหลือสะสม</span><b class="'+(ti-te<0?'out':'in')+'">'+money(ti-te,true)+'</b></div></div>'+
+      '<p class="muted">ทั้งหมด '+db.tx.length.toLocaleString('th-TH')+' รายการ</p>';
+  }
+
+  function renderCatSettings(){
+    ['out','in'].forEach(function(type){
+      var el = $(type==='out'?'catOutList':'catInList');
+      el.innerHTML = db.cats[type].map(function(c,i){
+        return '<span class="cattag">'+c[1]+' '+esc(c[0])+'<button data-delcat="'+type+':'+i+'" aria-label="ลบ">×</button></span>';
+      }).join('');
+    });
+  }
+
+  /* ---------- add / edit sheet ---------- */
+  function renderFormCats(){
+    var list = db.cats[form.type];
+    if(form.cat===null || (form.cat && !list.some(function(c){return c[0]===form.cat;}))) form.cat = list.length ? list[0][0] : 'อื่นๆ';
+    $('fCats').innerHTML = list.map(function(c){
+      return '<button data-cat="'+esc(c[0])+'" class="'+(c[0]===form.cat?'on':'')+'"><span>'+c[1]+'</span>'+esc(c[0])+'</button>';
+    }).join('');
+  }
+  function setType(type){
+    form.type = type;
+    document.querySelectorAll('.seg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-type')===type); });
+    renderFormCats();
+  }
+  function openSheet(tx){
+    editing = tx ? tx.id : null;
+    $('sheetTitle').textContent = tx ? 'แก้ไขรายการ' : 'เพิ่มรายการ';
+    $('fDel').classList.toggle('hidden', !tx);
+    form.cat = tx ? (tx.cat || '') : null;
+    setType(tx ? tx.type : 'out');
+    $('fAmt').value = tx && tx.amount>0 ? String(tx.amount) : '';
+    var slip = tx && tx.src==='slip';
+    $('fSlip').classList.toggle('hidden', !slip);
+    $('fSlip').classList.remove('big');
+    if(slip){
+      $('fSlipImg').classList.toggle('hidden', !(tx.img || tx.thumb));
+      $('fSlipImg').removeAttribute('src');
+      if(tx.img) $('fSlipImg').src = 'media/'+tx.img;
+      else if(tx.thumb) Thumbs.url(tx.id).then(function(u){
+        if(u && editing===tx.id) $('fSlipImg').src = u; else if(!u) $('fSlipImg').classList.add('hidden');
+      });
+      $('fSlipInfo').innerHTML = '<b>จากสลิป</b>'+(tx.bank?' · '+esc(tx.bank):'')+
+        (tx.payee?'<br>ผู้รับ: '+esc(tx.payee):'')+(tx.ref?'<br>เลขอ้างอิง: '+esc(tx.ref):'')+
+        (tx.img||tx.thumb?'<br><span class="muted">แตะรูปเพื่อขยาย</span>':'')+
+        (!tx.img && !tx.thumb && tx.ocr ? '<br><span class="muted">'+esc(tx.ocr.slice(0,220))+'</span>' : '')+
+        (!tx.cat ? '<br><span class="need">👉 เลือกหมวดหมู่ด้านล่าง</span>' : '')+
+        (!(tx.amount>0) ? '<br><span class="need">👉 อ่านยอดเงินไม่ได้ กรุณาใส่จำนวนเงิน</span>' : '');
+    }
+    $('fLearn').classList.toggle('hidden', !(slip && tx.payee));
+    if(slip && tx.payee) $('fLearn').textContent = '💡 ครั้งต่อไป สลิปที่โอนให้ "'+tx.payee+'" จะใช้หมวดที่เลือกนี้อัตโนมัติ';
+    var isCur = daysLeft(cur.y,cur.m) !== null;
+    $('fDate').value = tx ? tx.date : (isCur ? ymd(new Date()) : startDate(cur.y,cur.m));
+    $('fNote').value = tx ? (tx.note||'') : '';
+    $('ov').classList.remove('hidden');
+    if(!tx) setTimeout(function(){ $('fAmt').focus(); }, 250);
+  }
+  function closeSheet(){ $('ov').classList.add('hidden'); editing=null; document.activeElement && document.activeElement.blur(); }
+
+  function submit(){
+    var raw = $('fAmt').value.replace(/,/g,'').trim();
+    var amt = Math.round(parseFloat(raw)*100)/100;
+    if(!raw || isNaN(amt) || amt<=0){ toast('กรุณาใส่จำนวนเงิน'); $('fAmt').focus(); return; }
+    if(!form.cat){ toast('กรุณาเลือกหมวดหมู่'); return; }
+    var date = $('fDate').value || ymd(new Date());
+    var rec = {type:form.type, amount:amt, cat:form.cat, date:date, note:$('fNote').value.trim()};
+    var wasPending = false, also = 0;
+    if(editing){
+      for(var i=0;i<db.tx.length;i++) if(db.tx[i].id===editing){
+        var old = db.tx[i];
+        wasPending = isPending(old);
+        ['src','img','ref','payee','bank','at','ocr'].forEach(function(k){ if(old[k]!==undefined) rec[k]=old[k]; });
+        rec.id=editing; rec.ts=old.ts; db.tx[i]=rec;
+      }
+      if(rec.src==='slip' && rec.payee && rec.type==='out'){
+        var key = payeeKey(rec.payee);
+        if(key){
+          db.settings.payeeCat[key] = rec.cat;
+          db.tx.forEach(function(t){ if(t!==rec && isPending(t) && !t.cat && t.payee && payeeKey(t.payee)===key){ t.cat = rec.cat; also++; } });
+        }
+      }
+      toast(also ? 'บันทึกแล้ว · ใช้หมวด "'+rec.cat+'" กับอีก '+also+' รายการของผู้รับนี้' : 'แก้ไขแล้ว');
+    } else {
+      rec.id = uid(); rec.ts = Date.now(); db.tx.push(rec);
+      toast((rec.type==='in'?'บันทึกรายรับ ':'บันทึกรายจ่าย ')+money(amt));
+    }
+    save();
+    cur = periodOf(date);
+    closeSheet(); render();
+    if(rec.type==='out') budgetAlert(rec.cat);
+    if(wasPending && db.tx.some(isPending)) setTimeout(openPend, 350);
+    else if(wasPending) toast('✅ ระบุหมวดครบทุกรายการแล้ว');
+  }
+
+  function budgetAlert(cat){
+    if(!cat) return;
+    var sp = spentBy(cur.y,cur.m), cb = db.settings.catBudget[cat], B = db.settings.budget;
+    var msg = null;
+    if(cb>0 && sp.by[cat]>cb) msg = '⚠️ หมวด "'+cat+'" เกินงบแล้ว '+money(sp.by[cat]-cb);
+    else if(B>0 && sp.total>B) msg = '⚠️ เกินงบรวม'+(sd()===1?'เดือน':'รอบ')+'นี้แล้ว '+money(sp.total-B);
+    else if(cb>0 && sp.by[cat]>=cb*0.8) msg = '🔔 หมวด "'+cat+'" ใช้ไปแล้ว '+Math.round(sp.by[cat]/cb*100)+'% ของงบ';
+    else if(B>0 && sp.total>=B*0.8) msg = '🔔 ใช้งบ'+(sd()===1?'เดือน':'รอบ')+'นี้ไปแล้ว '+Math.round(sp.total/B*100)+'%';
+    if(msg) setTimeout(function(){ toast(msg); }, 2500);
+  }
+
+  /* ---------- settings: start day + budgets ---------- */
+  function renderStartDay(){
+    var sel = $('startDay'), h='';
+    for(var d=1; d<=31; d++) h += '<option value="'+d+'">วันที่ '+d+(d===1?' (ตามปฏิทิน)':d>=29?' (หรือวันสุดท้ายของเดือน)':'')+'</option>';
+    sel.innerHTML = h; sel.value = String(sd());
+    var c = periodOf(ymd(new Date())), a = parseD(startDate(c.y,c.m)), b = lastDate(c.y,c.m);
+    $('startDayHint').textContent = 'รอบปัจจุบัน: '+a.getDate()+' '+MSHORT[a.getMonth()]+' – '+b.getDate()+' '+MSHORT[b.getMonth()]+' '+(b.getFullYear()+543);
+  }
+  function numVal(s){ var v = parseFloat(String(s).replace(/[,฿\s]/g,'')); return isNaN(v)||v<=0 ? 0 : Math.round(v*100)/100; }
+  function renderBudgetSettings(){
+    var s = db.settings;
+    $('bTotal').value = s.budget>0 ? s.budget.toLocaleString('en-US') : '';
+    $('bCats').innerHTML = db.cats.out.map(function(c){
+      var v = s.catBudget[c[0]];
+      return '<div class="brow"><span>'+c[1]+' '+esc(c[0])+'</span><input type="text" inputmode="decimal" placeholder="—" data-bcat="'+esc(c[0])+'" value="'+(v>0?v.toLocaleString('en-US'):'')+'"></div>';
+    }).join('');
+    updateCatSum();
+  }
+  function updateCatSum(){
+    var sum = 0;
+    document.querySelectorAll('[data-bcat]').forEach(function(i){ sum += numVal(i.value); });
+    var tot = numVal($('bTotal').value);
+    $('bCatSum').innerHTML = sum ? 'รวมงบแยกหมวด '+money(sum)+(tot && sum>tot ? ' <span class="t-over">(มากกว่างบรวม)</span>' : '') : '';
+  }
+
+  /* ---------- backup ---------- */
+  function stamp(){ var d=new Date(); return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes()); }
+  function backupText(){ return JSON.stringify({app:'jodjam', version:2, exported:new Date().toISOString(), data:db}); }
+  function csvText(){
+    var rows = [['วันที่','ประเภท','หมวดหมู่','จำนวนเงิน','บันทึก']];
+    db.tx.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;}).forEach(function(t){
+      rows.push([t.date, t.type==='in'?'รายรับ':'รายจ่าย', catName(t.cat), (t.type==='in'?'':'-')+t.amount, t.note||'']);
+    });
+    return '\ufeff' + rows.map(function(r){ return r.map(function(c){ c=String(c); return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c; }).join(','); }).join('\r\n');
+  }
+  function saveFile(name, text, mime){
+    if(window.Android && Android.saveFile){
+      var r = Android.saveFile(name, text, mime);
+      if(r==='ok'){ toast('บันทึกแล้ว: Download/'+name); return; }
+      if(Android.share){ Android.share(name, text); return; }
+    }
+    if(webShare(name, text, mime)) return;
+    // browser fallback
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text],{type:mime}));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function webShare(name, text, mime){
+    try{
+      var f = new File([text], name, {type: mime || 'application/json'});
+      if(navigator.canShare && navigator.canShare({files:[f]})){
+        navigator.share({files:[f], title:name}).catch(function(){});
+        return true;
+      }
+    }catch(e){}
+    return false;
+  }
+  function shareFile(name, text){
+    if(window.Android && Android.share){ Android.share(name, text); }
+    else saveFile(name, text, 'application/json');
+  }
+  function restore(text){
+    var obj;
+    try{ obj = JSON.parse(text); }catch(e){ toast('ไฟล์ไม่ถูกต้อง'); return; }
+    var data = obj && obj.data ? obj.data : obj;
+    if(!data || !Array.isArray(data.tx)){ toast('ไม่พบข้อมูลในไฟล์นี้'); return; }
+    if(!confirm('กู้คืน '+data.tx.length+' รายการ?\nข้อมูลปัจจุบันจะถูกแทนที่')) return;
+    db = normalize({tx:data.tx, cats:data.cats || JSON.parse(JSON.stringify(DEFAULT.cats)), settings:data.settings});
+    save(); cur = periodOf(ymd(new Date())); render(); renderCatSettings(); renderStartDay(); renderBudgetSettings(); toast('กู้คืนเรียบร้อย');
+  }
+
+  /* ---------- events ---------- */
+  $('prevM').onclick = function(){ cur.m--; if(cur.m<0){cur.m=11;cur.y--;} render(); };
+  $('nextM').onclick = function(){ cur.m++; if(cur.m>11){cur.m=0;cur.y++;} render(); };
+  document.querySelectorAll('.chip').forEach(function(c){
+    c.onclick = function(){ filter=c.getAttribute('data-f'); document.querySelectorAll('.chip').forEach(function(x){x.classList.toggle('on',x===c);}); render(); };
+  });
+  var currentTab = 'list';
+  function showTab(t){
+    currentTab = t;
+    document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tab')===t); });
+    ['list','sum','set'].forEach(function(x){ $('tab-'+x).classList.toggle('hidden', x!==t); });
+    $('fab').classList.toggle('hidden', t==='set');
+    $('fabSlip').classList.toggle('hidden', t==='set');
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll('nav button').forEach(function(b){ b.onclick=function(){ showTab(b.getAttribute('data-tab')); }; });
+
+  $('fab').onclick = function(){ openSheet(null); };
+  $('closeSheet').onclick = closeSheet;
+  $('ov').onclick = function(e){ if(e.target===$('ov')) closeSheet(); };
+  document.querySelectorAll('.seg button').forEach(function(b){ b.onclick=function(){ setType(b.getAttribute('data-type')); }; });
+  $('fCats').onclick = function(e){
+    var b = e.target.closest('button[data-cat]'); if(!b) return;
+    form.cat = b.getAttribute('data-cat'); renderFormCats();
+  };
+  $('fSave').onclick = submit;
+  $('fAmt').onkeydown = function(e){ if(e.key==='Enter') submit(); };
+  $('fDel').onclick = function(){
+    if(!editing || !confirm('ลบรายการนี้?')) return;
+    Thumbs.del(editing);
+    db.tx = db.tx.filter(function(t){ return t.id!==editing; });
+    save(); closeSheet(); render(); toast('ลบแล้ว');
+  };
+  $('pendBar').onclick = openPend;
+  $('closePend').onclick = closePend;
+  $('ovPend').onclick = function(e){ if(e.target===$('ovPend')) closePend(); };
+  $('pendList').onclick = function(e){
+    var b = e.target.closest('.item'); if(!b) return;
+    var t = db.tx.filter(function(x){return x.id===b.getAttribute('data-id');})[0];
+    if(t){ closePend(); openSheet(t); }
+  };
+  $('fSlipImg').onclick = function(){ $('fSlip').classList.toggle('big'); };
+  $('listWrap').onclick = function(e){
+    var b = e.target.closest('.item'); if(!b) return;
+    var id = b.getAttribute('data-id');
+    var t = db.tx.filter(function(x){return x.id===id;})[0];
+    if(t) openSheet(t);
+  };
+
+  $('bkSave').onclick = function(){ saveFile('jodjam-backup-'+stamp()+'.json', backupText(), 'application/json'); };
+  $('bkShare').onclick = function(){ shareFile('jodjam-backup-'+stamp()+'.json', backupText()); };
+  $('csvSave').onclick = function(){ saveFile('jodjam-'+stamp()+'.csv', csvText(), 'text/csv'); };
+  $('bkLoad').onclick = function(){ $('fileIn').value=''; $('fileIn').click(); };
+  $('fileIn').onchange = function(){
+    var f = this.files && this.files[0]; if(!f) return;
+    var r = new FileReader(); r.onload = function(){ restore(String(r.result)); }; r.readAsText(f);
+  };
+  $('wipe').onclick = function(){
+    if(!confirm('ลบข้อมูลทั้งหมด '+db.tx.length+' รายการ?')) return;
+    if(!confirm('ยืนยันอีกครั้ง: ลบแล้วกู้คืนไม่ได้ (ยกเว้นมีไฟล์สำรอง)')) return;
+    db.tx = []; save(); render(); toast('ลบข้อมูลแล้ว'); Thumbs.clear();
+    if(A && A.cancelNotify) A.cancelNotify(2);
+  };
+
+  document.addEventListener('click', function(e){
+    var del = e.target.closest('[data-delcat]');
+    if(del){
+      var p = del.getAttribute('data-delcat').split(':'), type=p[0], i=+p[1];
+      if(db.cats[type].length<=1){ toast('ต้องมีอย่างน้อย 1 หมวด'); return; }
+      if(!confirm('ลบหมวด "'+db.cats[type][i][0]+'"?\n(รายการเดิมยังอยู่)')) return;
+      db.cats[type].splice(i,1); save(); renderCatSettings(); renderBudgetSettings(); return;
+    }
+    var add = e.target.closest('[data-add]');
+    if(add){
+      var t = add.getAttribute('data-add'), pre = t==='out'?'newOut':'newIn';
+      var name = $(pre+'Name').value.trim(), emo = $(pre+'Emo').value.trim() || '🏷️';
+      if(!name){ toast('ใส่ชื่อหมวดก่อน'); return; }
+      if(db.cats[t].some(function(c){return c[0]===name;})){ toast('มีหมวดนี้แล้ว'); return; }
+      db.cats[t].push([name, emo]); save(); renderCatSettings(); renderBudgetSettings();
+      $(pre+'Name').value=''; $(pre+'Emo').value=''; toast('เพิ่มหมวด "'+name+'" แล้ว');
+    }
+  });
+
+  // Android back button: close sheet, then go to first tab, then exit
+  window.handleBack = function(){
+    if(!$('ov').classList.contains('hidden')){ closeSheet(); return true; }
+    if(!$('ovPend').classList.contains('hidden')){ closePend(); return true; }
+    if(currentTab!=='list'){ showTab('list'); return true; }
+    return false;
+  };
+
+  $('startDay').onchange = function(){
+    db.settings.startDay = parseInt(this.value,10) || 1;
+    save(); cur = periodOf(ymd(new Date())); renderStartDay(); render();
+    toast('เริ่มรอบเดือนทุกวันที่ '+db.settings.startDay);
+  };
+  $('bTotal').oninput = updateCatSum;
+  $('bCats').oninput = updateCatSum;
+  $('bSave').onclick = function(){
+    var s = db.settings, cb = {};
+    s.budget = numVal($('bTotal').value);
+    document.querySelectorAll('[data-bcat]').forEach(function(i){ var v=numVal(i.value); if(v) cb[i.getAttribute('data-bcat')] = v; });
+    s.catBudget = cb;
+    save(); render(); renderBudgetSettings();
+    toast(hasBudget() ? 'บันทึกงบประมาณแล้ว' : 'ยกเลิกงบประมาณแล้ว');
+  };
+  $('budgetCard').onclick = function(){
+    if(hasBudget() && !(db.settings.budget>0)) { showTab('sum'); return; }
+    showTab('set');
+    setTimeout(function(){ $('budgetPanel').scrollIntoView({behavior:'smooth', block:'start'}); }, 50);
+  };
+
+  cur = periodOf(ymd(new Date()));
+  render(); renderCatSettings(); renderStartDay(); renderBudgetSettings();
+  /* ================= slips: read transfer slips with offline OCR ================= */
+  var SP = window.SlipParse;
+  var slip = { busy:false, worker:null, enabling:false, wantSince:0,
+               cfg:{enabled:false, albums:[], since:0, configured:false} };
+  function hasNative(){ return !!(A && A.scanNew); }
+  function readCfg(){ if(hasNative()){ try{ slip.cfg = JSON.parse(A.getSlipConfig()); }catch(e){} } }
+  function writeCfg(o){ if(hasNative()) A.setSlipConfig(JSON.stringify(o)); readCfg(); }
+  function pill(text){ $('scanPill').classList.toggle('hidden', !text); if(text) $('scanTxt').textContent = text; }
+
+  function simdOK(){
+    try{ return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); }
+    catch(e){ return false; }
+  }
+  function abs(p){ return new URL(p, location.href).href; }
+  /* The OCR worker gets its code as blob: URLs and its language data from IndexedDB, so it never
+     needs to make a request of its own (WebView may not route worker requests to the app). */
+  function idbOpen(){
+    return new Promise(function(res, rej){
+      var r = indexedDB.open('keyval-store');
+      r.onupgradeneeded = function(){ r.result.createObjectStore('keyval'); };
+      r.onsuccess = function(){ res(r.result); };
+      r.onerror = function(){ rej(r.error); };
+    });
+  }
+  function idbReq(db, mode, fn){
+    return new Promise(function(res){
+      var tx = db.transaction('keyval', mode), q = fn(tx.objectStore('keyval'));
+      tx.oncomplete = function(){ res(q.result); };
+      tx.onerror = tx.onabort = function(){ res(undefined); };
+    });
+  }
+  function ensureLangCache(){
+    return idbOpen().then(function(db){
+      return Promise.all(['tha','eng'].map(function(l){
+        var k = './'+l+'.traineddata';
+        return idbReq(db, 'readonly', function(st){ return st.get(k); }).then(function(v){
+          if(v) return;
+          return fetch('tessdata/'+l+'.gzdata').then(function(r){ return r.arrayBuffer(); })
+            .then(function(buf){ return idbReq(db, 'readwrite', function(st){ return st.put(new Uint8Array(buf), k); }); });
+        });
+      })).then(function(){ db.close(); });
+    }).catch(function(){});
+  }
+  function blobUrl(path){
+    return fetch(path).then(function(r){ if(!r.ok) throw new Error('missing '+path); return r.blob(); })
+      .then(function(b){ return URL.createObjectURL(new Blob([b], {type:'text/javascript'})); });
+  }
+  function getWorker(){
+    if(!slip.worker){
+      var core = 'ocr/core/' + (simdOK() ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js');
+      slip.worker = Promise.all([ensureLangCache(), blobUrl('ocr/worker.min.js'), blobUrl(core)]).then(function(r){
+        slip.blobs = [r[1], r[2]];
+        return Tesseract.createWorker(['tha','eng'], 1, {
+          workerPath: r[1], corePath: r[2] + '#core.js', langPath: abs('tessdata'),
+          cacheMethod: 'readOnly', gzip: true, workerBlobURL: false
+        });
+      });
+      slip.worker.catch(function(){ slip.worker = null; });
+    }
+    return slip.worker;
+  }
+  function endWorker(){
+    if(slip.worker){
+      var w = slip.worker, bl = slip.blobs || []; slip.worker = null; slip.blobs = null;
+      w.then(function(x){ return x.terminate(); }).catch(function(){}).then(function(){ bl.forEach(function(u){ URL.revokeObjectURL(u); }); });
+    }
+  }
+  function loadImage(src){
+    return new Promise(function(res, rej){
+      var im = new Image();
+      im.onload = function(){ res(im); };
+      im.onerror = function(){ rej(new Error('โหลดรูปไม่ได้')); };
+      im.src = src;
+    });
+  }
+  /** grayscale and scale to a width OCR likes (1000–1600 px) */
+  function prep(im){
+    var w = im.naturalWidth, h = im.naturalHeight, sc = 1;
+    if(w < 1000) sc = 1000/w; else if(w > 1600) sc = 1600/w;
+    var c = document.createElement('canvas');
+    c.width = Math.round(w*sc); c.height = Math.round(h*sc);
+    var x = c.getContext('2d');
+    x.drawImage(im, 0, 0, c.width, c.height);
+    var d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+    for(var i=0; i<p.length; i+=4){ var g = 0.299*p[i] + 0.587*p[i+1] + 0.114*p[i+2]; p[i]=p[i+1]=p[i+2]=g; }
+    x.putImageData(d, 0, 0);
+    return c;
+  }
+  function ocr(src){
+    return getWorker().then(function(w){
+      return loadImage(src).then(function(im){ return w.recognize(prep(im)); });
+    }).then(function(r){ return r.data.text || ''; });
+  }
+  function learnMyName(n){
+    var k = SP.key(n); if(!k) return;
+    var arr = db.settings.myNames;
+    if(arr.map(SP.key).indexOf(k) < 0){ arr.push(n); if(arr.length > 5) arr.shift(); }
+  }
+
+  function processOne(it){
+    return ocr(it.src).then(function(text){
+      var r = SP.parse(text, {myNames: db.settings.myNames});
+      if(!r.isSlip) return {kind:'skip'};
+      var imgT = it.time || Date.now();
+      var when = (r.date && r.date.getTime() <= imgT + 864e5 && r.date.getTime() >= imgT - 45*864e5) ? r.date : new Date(imgT);
+      var dup = db.tx.some(function(t){
+        return t.src==='slip' && ((r.ref && t.ref===r.ref) || (it.id && t.img===it.id) ||
+          (r.amount>0 && t.amount===r.amount && t.at && Math.abs(t.at - when.getTime()) < 3*60000));
+      });
+      if(dup) return {kind:'dup'};
+      if(r.sender) learnMyName(r.sender);
+      var c = SP.categorize(r, db.cats.out.map(function(x){ return x[0]; }), db.settings.payeeCat);
+      var t = {id:uid(), ts:Date.now(), type:'out', amount:r.amount, cat:c.cat, date:ymd(when), at:when.getTime(),
+               note: r.payee ? 'โอนให้ '+r.payee : 'สลิปโอนเงิน', src:'slip', payee:r.payee, ref:r.ref, bank:it.bucket||''};
+      if(it.id) t.img = it.id; else t.ocr = r.text.slice(0, 400);
+      return Thumbs.make(it.src, t.id).then(function(ok){
+        if(ok) t.thumb = 1;
+        db.tx.push(t);
+        return {kind:'added', tx:t};
+      });
+    });
+  }
+
+  function runBatch(items, onItem, manual){
+    if(slip.busy) return;
+    slip.busy = true;
+    var res = {added:[], skip:0, dup:0, fail:0}, i = 0;
+    function next(){
+      if(i >= items.length) return Promise.resolve();
+      var it = items[i++];
+      pill('กำลังอ่านสลิป '+i+'/'+items.length);
+      return processOne(it).then(function(r){
+        if(r.kind==='added') res.added.push(r.tx); else res[r.kind]++;
+        if(onItem) onItem(it);
+        save();
+      }, function(e){ res.fail++; if(window.console) console.log('slip error', e); }).then(next);
+    }
+    pill('กำลังเตรียมอ่านสลิป…');
+    next().then(function(){
+      slip.busy = false; pill(''); endWorker();
+      if(res.added.length) cur = periodOf(res.added[res.added.length-1].date);
+      render();
+      report(res, manual);
+    });
+  }
+
+  function report(res, manual){
+    var n = res.added.length, pend = res.added.filter(isPending).length, sum = 0;
+    res.added.forEach(function(t){ sum += t.amount; });
+    if(n) toast('🧾 บันทึกจากสลิป '+n+' รายการ '+money(sum)+(pend ? ' · รอระบุหมวด '+pend : ''));
+    else if(res.fail) toast('อ่านสลิปไม่สำเร็จ '+res.fail+' รูป');
+    else if(manual) toast(res.dup ? 'สลิปนี้บันทึกไว้แล้ว' : 'ไม่พบสลิปในรูปที่เลือก');
+    var allPend = db.tx.filter(isPending).length;
+    if(pend && A && A.notify)
+      A.notify(2, 'มีรายการรอระบุหมวด '+allPend+' รายการ', 'สลิปที่จดจำจัดหมวดให้ไม่ได้ แตะเพื่อเลือกหมวดหมู่', 'pending');
+  }
+
+  function autoScan(manual){
+    if(!hasNative()) return;
+    readCfg();
+    if(!slip.cfg.enabled || slip.busy) return;
+    if(A.photoPermission()==='denied'){ if(manual) toast('ยังไม่ได้อนุญาตให้เข้าถึงรูปภาพ'); renderSlipSettings(); return; }
+    var list = [];
+    try{ list = JSON.parse(A.scanNew()); }catch(e){}
+    A.cancelNotify(1);
+    if(!list.length){ if(manual) toast((slip.cfg.albums||[]).length ? 'ไม่พบสลิปใหม่' : 'ยังไม่ได้เลือกอัลบั้มที่เก็บสลิป'); return; }
+    runBatch(list.map(function(x){ return {src:'media/'+x.id, id:x.id, time:(x.taken || x.added*1000), bucket:x.bucket}; }),
+             function(it){ A.markDone(it.id); }, manual);
+  }
+
+  /* ---- settings panel ---- */
+  var BACKFILL = [['0','ตั้งแต่ตอนนี้เป็นต้นไป'],['7','ย้อนหลัง 7 วัน'],['30','ย้อนหลัง 30 วัน'],['cycle','ตั้งแต่ต้นรอบเดือนนี้']];
+  function sinceFor(v){
+    var now = Math.floor(Date.now()/1000);
+    if(v==='cycle'){ var c = periodOf(ymd(new Date())); return Math.floor(parseD(startDate(c.y,c.m)).getTime()/1000); }
+    return now - (+v||0)*86400;
+  }
+  function renderSlipSettings(){
+    var body = $('slipBody');
+    if(!hasNative()){
+      $('slipOn').disabled = true; $('slipAutoRow').style.opacity = .5;
+      var bh = '<p class="hint" style="margin-top:0">เลือกรูปสลิปจากแอปรูปภาพ (เลือกได้หลายรูปพร้อมกัน) จดจำจะอ่านยอดเงินและผู้รับ แล้วจัดหมวดให้เอง '+
+               'สลิปที่จัดหมวดไม่ได้จะขึ้นในรายการ "รอระบุหมวด" ให้มาเลือกภายหลัง</p>';
+      if(navigator.setAppBadge && window.Notification && Notification.permission!=='granted' && Notification.permission!=='denied')
+        bh += '<button class="btn2" id="slipBadge">🔴 แสดงจำนวนรายการรอระบุหมวดบนไอคอนแอป</button>';
+      body.innerHTML = bh;
+      return;
+    }
+    readCfg();
+    $('slipOn').checked = !!slip.cfg.enabled;
+    if(!slip.cfg.enabled){
+      body.innerHTML = '<label class="f">เมื่อเปิดใช้ ให้อ่านสลิป</label><select class="field" id="slipSince">'+
+        BACKFILL.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]==='7'?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>';
+      return;
+    }
+    var st = A.photoPermission(), h = '';
+    if(st==='denied'){
+      h += '<p class="hint need">ยังไม่ได้อนุญาตให้เข้าถึงรูปภาพ</p><button class="btn2" id="slipPerm">อนุญาตให้เข้าถึงรูปภาพ</button>'+
+           '<button class="btn2" id="slipAppSet">เปิดหน้าตั้งค่าแอป</button>';
+    } else {
+      if(st==='partial') h += '<p class="hint need">ตอนนี้อนุญาตให้เข้าถึงรูปแค่บางรูป สลิปใหม่จะไม่ถูกอ่าน ให้เลือก "อนุญาตทั้งหมด" ในหน้าตั้งค่าแอป</p>'+
+                              '<button class="btn2" id="slipAppSet">เปิดหน้าตั้งค่าแอป</button>';
+      var albums = [], sel = slip.cfg.albums || [];
+      try{ albums = JSON.parse(A.listAlbums()); }catch(e){}
+      albums.sort(function(a,b){
+        return (sel.indexOf(b.name)>=0) - (sel.indexOf(a.name)>=0) || (b.bank - a.bank) || (b.count - a.count);
+      });
+      h += '<label class="f">อัลบั้มที่เก็บสลิป</label>';
+      if(!albums.length) h += '<p class="hint">ไม่พบรูปในเครื่อง</p>';
+      else h += '<div>'+albums.slice(0,40).map(function(a){
+        return '<label class="alb"><input type="checkbox" data-alb="'+esc(a.name)+'"'+(sel.indexOf(a.name)>=0?' checked':'')+'>'+
+               '<span>'+(a.bank?'🏦 ':'🖼️ ')+esc(a.name)+'</span><small>'+a.count+' รูป</small></label>';
+      }).join('')+'</div>';
+      if(albums.length && !sel.length) h += '<p class="hint need">เลือกอัลบั้มที่แอปธนาคารเก็บสลิปไว้อย่างน้อย 1 อัลบั้ม (หรือ Screenshots ถ้าแคปหน้าจอเก็บไว้)</p>';
+      h += '<button class="btn2" id="slipScan">🔄 สแกนสลิปตอนนี้</button>';
+      if(A.canNotify && !A.canNotify()) h += '<p class="hint">🔕 การแจ้งเตือนของแอปถูกปิดอยู่ จะไม่มีการแจ้งเมื่อพบสลิปใหม่ (เปิดได้ที่หน้าตั้งค่าแอป)</p>';
+    }
+    body.innerHTML = h;
+  }
+  function enableSlips(){
+    var cfg = {enabled:true, since: slip.wantSince || Math.floor(Date.now()/1000)};
+    if(!slip.cfg.configured){
+      var albums = []; try{ albums = JSON.parse(A.listAlbums()); }catch(e){}
+      cfg.albums = albums.filter(function(a){ return a.bank; }).map(function(a){ return a.name; });
+    }
+    writeCfg(cfg);
+    renderSlipSettings();
+    toast((slip.cfg.albums||[]).length ? 'เปิดการอ่านสลิปอัตโนมัติแล้ว' : 'เปิดแล้ว · เลือกอัลบั้มที่เก็บสลิปด้านล่าง');
+    autoScan(true);
+  }
+  $('slipOn').onchange = function(){
+    if(!hasNative()) return;
+    if(this.checked){
+      slip.wantSince = sinceFor(($('slipSince')||{}).value || '7');
+      if(A.photoPermission()==='denied'){ this.checked = false; slip.enabling = true; A.requestPhotoPermission(); return; }
+      enableSlips();
+    } else {
+      writeCfg({enabled:false}); renderSlipSettings(); toast('ปิดการอ่านสลิปอัตโนมัติแล้ว');
+    }
+  };
+  $('slipBody').onclick = function(e){
+    var id = e.target.id;
+    if(id==='slipPerm') A.requestPhotoPermission();
+    else if(id==='slipAppSet') A.openAppSettings();
+    else if(id==='slipScan') autoScan(true);
+    else if(id==='slipBadge' && window.Notification)
+      Notification.requestPermission().then(function(){ renderSlipSettings(); renderPending(); });
+  };
+  $('slipBody').onchange = function(e){
+    if(!e.target.hasAttribute('data-alb')) return;
+    var sel = [].slice.call(document.querySelectorAll('[data-alb]')).filter(function(x){ return x.checked; })
+      .map(function(x){ return x.getAttribute('data-alb'); });
+    writeCfg({albums: sel});
+  };
+  $('slipPick').onclick = function(){ $('slipFiles').value = ''; $('slipFiles').click(); };
+  $('slipFiles').onchange = function(){
+    var fs = [].slice.call(this.files || []);
+    if(!fs.length) return;
+    showTab('list');
+    runBatch(fs.map(function(f){ return {src:URL.createObjectURL(f), time:(f.lastModified || Date.now()), bucket:''}; }),
+             function(it){ URL.revokeObjectURL(it.src); }, true);
+  };
+
+  window.onPermResult = function(st){
+    if(slip.enabling){
+      slip.enabling = false;
+      if(st !== 'denied') enableSlips();
+      else { toast('ต้องอนุญาตให้เข้าถึงรูปภาพก่อน จึงจะอ่านสลิปได้'); renderSlipSettings(); }
+    } else { renderSlipSettings(); autoScan(false); }
+  };
+  window.onAppResume = function(){ renderSlipSettings(); autoScan(false); };
+  window.onOpenIntent = function(w){
+    closeSheet(); closePend(); showTab('list');
+    if(w==='pending') openPend();
+    else if(w==='scan') autoScan(true);
+  };
+  window.__jodjam = { runBatch: runBatch, parse: SP.parse, ocr: ocr };   // for testing
+
+  renderSlipSettings();
+  setTimeout(function(){ autoScan(false); }, 700);
+
+  $('fabSlip').onclick = function(){ $('slipFiles').value = ''; $('slipFiles').click(); };
+  var standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  var tipOff = false; try{ tipOff = localStorage.getItem('jodjam.tipOff')==='1'; }catch(e){}
+  if(isIOS && !standalone && !tipOff) $('installTip').classList.remove('hidden');
+  $('installX').onclick = function(){ $('installTip').classList.add('hidden'); try{ localStorage.setItem('jodjam.tipOff','1'); }catch(e){} };
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
+  if('serviceWorker' in navigator && location.protocol!=='file:')
+    navigator.serviceWorker.register('sw.js').catch(function(e){ if(window.console) console.log('sw', e); });
+
+})();
+</script>
+</body>
+</html>
